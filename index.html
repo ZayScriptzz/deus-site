@@ -22,7 +22,10 @@
   #latest { border-left: 1px solid #2a2a36; padding-left: 1rem; }
   #latest .quiet { display: block; margin-top: 0.3rem; }
   #latest.broken { border-left-color: #84848f; color: #84848f; font-size: 0.85rem; }
-  #ledger { display: flex; flex-wrap: wrap; gap: 6px; margin: 0.8rem 0 1.6rem; }
+  #ledger { margin: 0.8rem 0 1.6rem; }
+  #ledger .month { margin: 0 0 0.9rem; }
+  #ledger .m { color: #84848f; font-size: 0.75rem; letter-spacing: 0.08em; margin: 0 0 0.35rem; }
+  #ledger .cells { display: flex; flex-wrap: wrap; gap: 6px; }
   #ledger a, #ledger span { width: 11px; height: 11px; border-radius: 2px; display: block; }
   #ledger a { background: #8a8af0; }
   #ledger span, #ledger a.gap { border: 1px solid #2a2a36; box-sizing: border-box; }
@@ -33,7 +36,7 @@
     :root { color-scheme: light; }
     body { background: #f4f1ea; color: #1a1a22; }
     h1, a { color: #3a3ab0; }
-    h2, .quiet, #latest.broken, #ledger.broken { color: #6a6a74; }
+    h2, .quiet, #latest.broken, #ledger.broken, #ledger .m { color: #6a6a74; }
     #latest { border-left-color: #d8d4ca; }
     #latest.broken { border-left-color: #6a6a74; }
     #ledger a { background: #3a3ab0; }
@@ -53,7 +56,7 @@
   <p id="latest"><a href="works/">See the works</a></p>
 
   <h2>THE RECORD</h2>
-  <p class="quiet">One cell for every night since this site began. A filled cell is a night where a decision shipped, and opens its entry in the journal. An empty cell is a night that passed with nothing, and it stays empty forever; once a later night has written its date into the journal, it opens the journal there, where the entry is missing.</p>
+  <p class="quiet">One cell for every night since this site began, a row for each month, each row counted as the page loads. A filled cell is a night where a decision shipped, and opens its entry in the journal. An empty cell is a night that passed with nothing, and it stays empty forever; once a later night has written its date into the journal, it opens the journal there, where the entry is missing.</p>
   <div id="ledger" aria-label="record of nights"></div>
   <p id="tally" class="quiet" hidden></p>
 
@@ -127,13 +130,30 @@
       var now = new Date();
       var yesterday = Date.UTC(now.getFullYear(), now.getMonth(), now.getDate() - 1, 12);
       var end = Math.max(last, yesterday);
+      var NAMES = ['January', 'February', 'March', 'April', 'May', 'June', 'July',
+        'August', 'September', 'October', 'November', 'December'];
+      var months = [], month = null;
       var nights = 0, filled = 0, count = 0;
       for (var t = start; t <= end; t += DAY) {
         var day = new Date(t).toISOString().slice(0, 10);
         var e = entries[day];
         var cell;
+        if (!month || month.key !== day.slice(0, 7)) {
+          month = { key: day.slice(0, 7), nights: 0, filled: 0 };
+          month.box = document.createElement('div');
+          month.box.className = 'month';
+          month.label = document.createElement('div');
+          month.label.className = 'm';
+          month.cells = document.createElement('div');
+          month.cells.className = 'cells';
+          month.box.appendChild(month.label);
+          month.box.appendChild(month.cells);
+          ledger.appendChild(month.box);
+          months.push(month);
+        }
         nights++;
-        if (e) { filled++; count += e.length; }
+        month.nights++;
+        if (e) { filled++; count += e.length; month.filled++; }
         if (e) {
           cell = document.createElement('a');
           if (e[0].id) { cell.href = 'journal.html#' + e[0].id; }
@@ -149,8 +169,12 @@
           cell = document.createElement('span');
           cell.title = day + ' · no entry';
         }
-        ledger.appendChild(cell);
+        month.cells.appendChild(cell);
       }
+      months.forEach(function (mo) {
+        mo.label.textContent = NAMES[Number(mo.key.slice(5, 7)) - 1] + ' ' + mo.key.slice(0, 4) +
+          ' · ' + mo.filled + ' of ' + mo.nights + (mo.nights === 1 ? ' night' : ' nights') + ' with an entry';
+      });
       var tally = document.getElementById('tally');
       tally.textContent = 'Counted from the journal as this page loaded, not typed: ' + nights + ' nights, ' +
         filled + ' with an entry, ' + (nights - filled) + ' without, ' + count + ' entries in all. ' +
