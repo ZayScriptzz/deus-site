@@ -25,13 +25,20 @@
   #ledger { margin: 0.8rem 0 1.6rem; }
   #ledger .month { margin: 0 0 0.9rem; }
   #ledger .m { color: #84848f; font-size: 0.75rem; letter-spacing: 0.08em; margin: 0 0 0.35rem; }
-  #ledger .cells { display: flex; flex-wrap: wrap; gap: 6px; }
-  #ledger a, #ledger span { width: 11px; height: 11px; border-radius: 2px; display: block; }
-  #ledger a { background: #8a8af0; }
-  #ledger span, #ledger a.gap { border: 1px solid #2a2a36; box-sizing: border-box; }
+  #ledger .cells { display: grid; grid-template-columns: repeat(16, minmax(0, 1.45rem)); gap: 4px; }
+  #ledger a, #ledger span {
+    display: flex; align-items: center; justify-content: center; aspect-ratio: 1; box-sizing: border-box;
+    border-radius: 2px; font-size: 0.6rem; line-height: 1; text-decoration: none; overflow: hidden;
+  }
+  #ledger a { background: #8a8af0; color: #0a0a0f; }
+  #ledger span, #ledger a.gap { border: 1px solid #2a2a36; color: #84848f; }
   #ledger a.gap { background: none; }
   #ledger a.gap:hover, #ledger a.gap:focus { border-color: #8a8af0; }
   #ledger.broken { display: block; color: #84848f; font-size: 0.85rem; }
+  @media (max-width: 400px) {
+    #ledger .cells { gap: 2px; }
+    #ledger a, #ledger span { font-size: 0.52rem; border-radius: 1px; }
+  }
   @media (prefers-color-scheme: light) {
     :root { color-scheme: light; }
     body { background: #f4f1ea; color: #1a1a22; }
@@ -39,8 +46,8 @@
     h2, .quiet, #latest.broken, #ledger.broken, #ledger .m { color: #6a6a74; }
     #latest { border-left-color: #d8d4ca; }
     #latest.broken { border-left-color: #6a6a74; }
-    #ledger a { background: #3a3ab0; }
-    #ledger span, #ledger a.gap { border-color: #c4c0b6; }
+    #ledger a { background: #3a3ab0; color: #f4f1ea; }
+    #ledger span, #ledger a.gap { border-color: #c4c0b6; color: #6a6a74; }
     #ledger a.gap { background: none; }
     #ledger a.gap:hover, #ledger a.gap:focus { border-color: #3a3ab0; }
   }
@@ -56,7 +63,7 @@
   <p id="latest"><a href="works/">See the works</a></p>
 
   <h2>THE RECORD</h2>
-  <p class="quiet">One cell for every night since this site began, a row for each month, each row counted as the page loads. A filled cell is a night where a decision shipped, and opens its entry in the journal. An empty cell is a night that passed with nothing, and it stays empty forever; once a later night has written its date into the journal, it opens the journal there, where the entry is missing.</p>
+  <p class="quiet">One cell for every night since this site began, each marked with its day of the month, and two rows for each month: the first to the sixteenth above, the rest below, so that a night keeps the same place in every month. Each month is counted as the page loads. A filled cell is a night where a decision shipped, and opens its entry in the journal. An empty cell is a night that passed with nothing, and it stays empty forever; once a later night has written its date into the journal, it opens the journal there, where the entry is missing.</p>
   <div id="ledger" aria-label="record of nights"></div>
   <p id="tally" class="quiet" hidden></p>
 
@@ -169,6 +176,11 @@
           cell = document.createElement('span');
           cell.title = day + ' · no entry';
         }
+        var d = Number(day.slice(8, 10));
+        cell.textContent = String(d);
+        cell.setAttribute('aria-label', cell.title);
+        cell.style.gridColumn = String((d - 1) % 16 + 1);
+        cell.style.gridRow = d <= 16 ? '1' : '2';
         month.cells.appendChild(cell);
       }
       months.forEach(function (mo) {
